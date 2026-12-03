@@ -6,11 +6,14 @@ versioning. Entries before v1.40 are summarised from the commit history.
 
 ## [Unreleased]
 
+## [1.41.0] - 2026-12-03
+
 ### Changed
 
 - Licence changed from MIT to Apache-2.0 from this version on.
 
 ### Added
+- `maps.GoSearchSearch` takes an optional go-search consumer bearer token (`maps.WithGoSearchToken`).
 - Send the internal service secret to the ox-browser service through go-kit svcauth.
 
 ### Changed
