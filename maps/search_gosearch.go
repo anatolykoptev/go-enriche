@@ -2,9 +2,9 @@ package maps
 
 import (
 	"bytes"
-	"errors"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -33,10 +33,29 @@ type restBridgeRequest struct {
 	Language string `json:"language"`
 }
 
+type goSearchConfig struct{ token string }
+
+// GoSearchOption configures GoSearchSearch.
+type GoSearchOption func(*goSearchConfig)
+
+// WithGoSearchToken sets the go-search consumer bearer key. Surrounding
+// whitespace is trimmed; an empty token sends no Authorization header.
+func WithGoSearchToken(token string) GoSearchOption {
+	return func(c *goSearchConfig) { c.token = strings.TrimSpace(token) }
+}
+
 // GoSearchSearch returns a SearchFunc that queries the RESTBridge API.
 // RESTBridge aggregates DDG + Startpage + Brave + ox-browser in parallel,
 // providing much better coverage than any single scraper.
-func GoSearchSearch(goSearchURL string) SearchFunc {
+//
+// A go-search consumer key (REST_CONSUMERS) is passed with WithGoSearchToken and
+// sent as "Authorization: Bearer <token>"; go-search requires it once REST auth
+// is not "soft". The token is never logged or put in errors.
+func GoSearchSearch(goSearchURL string, opts ...GoSearchOption) SearchFunc {
+	var cfg goSearchConfig
+	for _, o := range opts {
+		o(&cfg)
+	}
 	baseURL := strings.TrimRight(goSearchURL, "/")
 	client := &http.Client{Timeout: goSearchTimeout}
 
@@ -58,6 +77,9 @@ func GoSearchSearch(goSearchURL string) SearchFunc {
 			return nil, fmt.Errorf("go-search: request: %w", err)
 		}
 		req.Header.Set("Content-Type", "application/json")
+		if cfg.token != "" {
+			req.Header.Set("Authorization", "Bearer "+cfg.token)
+		}
 
 		resp, err := client.Do(req) //nolint:gosec
 		if err != nil {
